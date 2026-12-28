@@ -40,6 +40,51 @@ fn saw_named(words: &[&str]) -> bool {
     )
 }
 
+/// "What can we see on this page?", "recommend a video from this page": a request about the
+/// window in front. The place alone proves little and costs a screenshot (invariant 3): "why
+/// is there frost on this window?" and "I spilled tea on this page of my book" stay a chat
+/// (Gemini #1867). "This screen" is a plain look already (`screen_word`).
+fn about_view(words: &[&str]) -> bool {
+    let asks = words.iter().any(|word| {
+        matches!(
+            *word,
+            "what"
+                | "whats"
+                | "which"
+                | "who"
+                | "recommend"
+                | "suggest"
+                | "pick"
+                | "choose"
+                | "tell"
+        )
+    });
+    asks && (0..words.len()).any(|at| match &words[at..] {
+        // A video's still, said the way a second language says page.
+        ["from", "this", "frame", ..] => true,
+        [
+            "on" | "in" | "from" | "about",
+            "this",
+            "web",
+            "page" | "site",
+            ..,
+        ] => true,
+        // The view out of a window is not the window.
+        ["from", "this", "window", ..] => false,
+        ["on" | "in" | "from" | "about", "this", place, rest @ ..] => {
+            view(place) && *place != "screen" && rest.first() != Some(&"of")
+        }
+        // "From the page": only the words that cannot mean a real thing in the room.
+        [
+            "on" | "in" | "from" | "about",
+            "the",
+            "page" | "webpage" | "website",
+            rest @ ..,
+        ] => rest.first() != Some(&"of"),
+        _ => false,
+    })
+}
+
 fn english(words: &[&str]) -> bool {
     // "What is going on with my back?" names no window: a chat.
     let happening = contains_spoken(
@@ -60,6 +105,10 @@ fn english(words: &[&str]) -> bool {
             "what you can see",
             "what do you see",
             "what you see",
+            "what can we see",
+            "what we can see",
+            "what do we see",
+            "what we see",
         ],
     ) && matches!(
         words.last(),
@@ -68,6 +117,7 @@ fn english(words: &[&str]) -> bool {
     (happening && names_view(words))
         || seeing
         || (saw_named(words) && names_view(words))
+        || about_view(words)
         || contains_spoken(
             words,
             &[
@@ -102,7 +152,8 @@ fn english(words: &[&str]) -> bool {
                 true
             }
             [
-                "explain" | "describe" | "summarize" | "summarise" | "summary" | "written",
+                "explain" | "describe" | "summarize" | "summarise" | "summary" | "written"
+                | "translate",
                 rest @ ..,
             ] if names_view(rest) => true,
             ["describe" | "summarize" | "summarise", "this", rest @ ..]
@@ -200,13 +251,49 @@ fn russian(words: &[&str]) -> bool {
             "что вы видите",
             "что вы тут видите",
             "что вы здесь видите",
+            "что мы видим",
+            "что мы тут видим",
+            "что мы здесь видим",
         ],
     ) && (shown
         || matches!(
             words.last(),
-            Some(&("видишь" | "видите" | "тут" | "здесь" | "сейчас" | "пожалуйста"))
+            Some(&("видишь" | "видите" | "видим" | "тут" | "здесь" | "сейчас" | "пожалуйста"))
         ));
+    // "Посоветуй видео с этой страницы": a request about the window in front. The place alone
+    // proves little and costs a screenshot: "я заказала очки на этом сайте, сколько идёт посылка?"
+    // and "дует с этого окна" stay a chat. "На экране" is a plain look already (`screen_word`).
+    let asks = words.iter().any(|word| {
+        matches!(
+            *word,
+            "что"
+                | "какой"
+                | "какая"
+                | "какое"
+                | "какие"
+                | "кто"
+                | "посоветуй"
+                | "посоветуйте"
+                | "порекомендуй"
+                | "порекомендуйте"
+                | "подскажи"
+                | "подскажите"
+                | "выбери"
+                | "выберите"
+        )
+    });
+    let about_view = asks
+        && words.windows(3).any(|three| {
+            matches!(three[0], "на" | "в" | "во" | "с" | "со" | "из")
+                && matches!(three[1], "этой" | "этом" | "этого")
+                && !matches!(three[2], "экран" | "экране" | "экрана")
+                && (russian_view(three[2])
+                    || matches!(three[2], "страницы" | "сайта" | "вкладки" | "веб"))
+        });
     seeing
+        || about_view
+        || (contains_spoken(words, &["о чём", "о чем", "про что"]) && shown)
+        || (contains_spoken(words, &["переведи", "переведите"]) && here)
         || (contains_spoken(words, &["происходит", "творится"]) && shown)
         || (contains_spoken(words, &["объясни", "объясните", "поясни", "поясните"]) && here)
         || (reading && (here || contains_spoken(words, &["это", "написано"])))

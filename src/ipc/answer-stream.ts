@@ -37,12 +37,16 @@ export const ANSWER_LINE_KEYS = [
   "robot.protected_window",
   "robot.window_closed",
   "robot.private_window",
-  // Asking before an unclear window is looked at (screen.rs confirm_look).
+  // Asking before an unclear window is looked at (screen.rs confirm_look), and its two ends
+  // without a look (LookFailure::NotInFront, NotAllowed).
   "robot.look_consent",
+  "robot.look_click_first",
+  "robot.look_no_ok",
   // Sign-in (voice.rs error_line, signin.rs refusal_line).
   "robot.sign_in_again",
   "robot.sign_in_first",
   "robot.guest_limit",
+  "robot.day_limit",
   // The teacher (src-tauri/src/teacher/presentation.rs line_key) and its idle limit.
   "robot.click_app_first",
   "robot.wrong_place",

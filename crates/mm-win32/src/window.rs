@@ -19,8 +19,8 @@ use windows::Win32::System::Threading::{
 use windows::Win32::UI::WindowsAndMessaging::{
     EnumChildWindows, EnumWindows, GW_OWNER, GWL_EXSTYLE, GetClassNameW,
     GetLayeredWindowAttributes, GetWindow, GetWindowLongPtrW, GetWindowRect,
-    GetWindowThreadProcessId, IsIconic, IsWindowVisible, LWA_ALPHA, WS_EX_LAYERED, WS_EX_TOPMOST,
-    WS_EX_TRANSPARENT,
+    GetWindowThreadProcessId, IsIconic, IsWindowVisible, LWA_ALPHA, WS_EX_APPWINDOW, WS_EX_LAYERED,
+    WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT,
 };
 use windows::core::{BOOL, PWSTR};
 
@@ -96,6 +96,25 @@ fn remote_executable(path: &str) -> bool {
         "wfica32.exe",
     ]
     .contains(&name.as_str())
+}
+
+/// A Chromium browser's own window, by its class and executable. Electron and WebView2 apps
+/// share the class but can host surfaces of their own, so they keep asking (Meta #1865).
+fn chromium_browser(class: &str, path: &str) -> bool {
+    let name = path
+        .rsplit(['\\', '/'])
+        .next()
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    class.starts_with("Chrome_WidgetWin_")
+        && [
+            "chrome.exe",
+            "msedge.exe",
+            "brave.exe",
+            "vivaldi.exe",
+            "opera.exe",
+        ]
+        .contains(&name.as_str())
 }
 
 /// Class names vary by release and UI toolkit; also check the owning executable.
@@ -193,6 +212,8 @@ pub fn settings_foreground(window: TargetWindow) -> bool {
 pub struct Target {
     /// Remote viewers need the person's permission for this window.
     pub requires_consent: bool,
+    /// A Chromium browser's own window (`chromium_browser`), not an app built on Chromium.
+    pub chromium: bool,
     pub window: TargetWindow,
     pub hwnd: HWND,
     /// The visible frame without the drop shadow (`DWMWA_EXTENDED_FRAME_BOUNDS`).
@@ -217,6 +238,60 @@ pub fn foreground_target(own: &[HWND]) -> Option<Target> {
 pub fn remembered_target(window: TargetWindow, own: &[HWND]) -> Option<Target> {
     let target = target_of(HWND(window.handle as usize as *mut std::ffi::c_void), own)?;
     (target.window == window).then_some(target)
+}
+
+/// Whether only ours or the shell is in front: Home, Chat, the desktop, a taskbar. A window
+/// `target_of` refuses on purpose (another user's process, one it cannot read) is in front and
+/// stays refused: a question must not slip past it to the window behind (claude #1866).
+pub fn nothing_in_front() -> bool {
+    let hwnd = crate::focus::foreground();
+    if hwnd.is_invalid() {
+        return false;
+    }
+    let mut process_id = 0u32;
+    // SAFETY: the out pointer is a local u32 that outlives the call.
+    let thread = unsafe { GetWindowThreadProcessId(hwnd, Some(&mut process_id)) };
+    (thread != 0 && process_id == std::process::id())
+        || class_name(hwnd).is_some_and(|class| SHELL_CLASSES.contains(&class.as_str()))
+}
+
+/// The app window the person sees on top, for a question asked while none is in front: our
+/// Home or Chat, the desktop, or an app just opened behind them. Taskbar-like helpers and
+/// windows pinned on top, perhaps on another monitor (`app_window`), are not what they mean;
+/// nor is a window with nothing left to see under the others.
+pub fn top_target(own: &[HWND]) -> Option<Target> {
+    let mut handles: Vec<HWND> = Vec::new();
+    // SAFETY: the callback receives our exclusive stack-local `handles`, which outlives this
+    // synchronous enumeration.
+    let _ = unsafe {
+        EnumWindows(
+            Some(collect_all),
+            LPARAM(std::ptr::from_mut(&mut handles) as isize),
+        )
+    };
+    handles
+        .into_iter()
+        .filter(|&hwnd| app_window(hwnd))
+        .filter_map(|hwnd| target_of(hwnd, own))
+        .find(|target| !mm_core::geom::uncovered(target.frame, &occluders(target, own)).is_empty())
+}
+
+unsafe extern "system" fn collect_all(window: HWND, data: LPARAM) -> BOOL {
+    // SAFETY: `data` points to the exclusive `Vec` supplied by `top_target`, alive throughout
+    // this synchronous enumeration.
+    let handles = unsafe { &mut *(data.0 as *mut Vec<HWND>) };
+    handles.push(window);
+    true.into()
+}
+
+/// A window of its own on the taskbar, as far as cheap attributes can tell.
+fn app_window(hwnd: HWND) -> bool {
+    // SAFETY: plain handle query; a stale handle reads as no owner.
+    let owned = unsafe { GetWindow(hwnd, GW_OWNER) }.is_ok_and(|owner| !owner.is_invalid());
+    // SAFETY: reads a window long; a stale handle returns zero, and `target_of` then refuses it.
+    let style = unsafe { GetWindowLongPtrW(hwnd, GWL_EXSTYLE) } as u32;
+    let helper = WS_EX_TOOLWINDOW.0 | WS_EX_NOACTIVATE.0 | WS_EX_TOPMOST.0 | WS_EX_TRANSPARENT.0;
+    (!owned || style & WS_EX_APPWINDOW.0 != 0) && style & helper == 0 && !transparent(hwnd)
 }
 
 /// Whether this handle still belongs to this process, including hidden/minimized windows.
@@ -251,6 +326,7 @@ fn target_of(hwnd: HWND, own: &[HWND]) -> Option<Target> {
     let region = region_of(frame, &popups, monitor_of(frame)?)?;
     Some(Target {
         requires_consent,
+        chromium: process_path(process_id).is_some_and(|path| chromium_browser(&class, &path)),
         window: TargetWindow {
             handle: hwnd.0 as usize as u64,
             process_id,
@@ -608,6 +684,28 @@ fn class_name(hwnd: HWND) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_chromium_browsers_own_window_counts_as_a_browser() {
+        let class = "Chrome_WidgetWin_1";
+        for path in [
+            "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+            "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\MSEDGE.EXE",
+        ] {
+            assert!(chromium_browser(class, path), "{path}");
+        }
+        // Built on Chromium, with surfaces of their own.
+        for path in [
+            "C:\\Users\\a\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe",
+            "C:\\Users\\a\\AppData\\Local\\Discord\\app-1.0\\Discord.exe",
+            "C:\\Program Files\\AnyDesk\\AnyDesk.exe",
+        ] {
+            assert!(!chromium_browser(class, path), "{path}");
+        }
+        // The name alone is not enough, and neither is a folder called chrome.exe.
+        assert!(!chromium_browser("Notepad", "C:\\chrome.exe"));
+        assert!(!chromium_browser(class, "C:\\chrome.exe\\other.exe"));
+    }
 
     #[test]
     fn settings_identity_uses_the_executable_basename() {

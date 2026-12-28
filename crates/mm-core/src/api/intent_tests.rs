@@ -369,6 +369,69 @@ fn questions_about_the_whole_window_are_described() {
         // Said to the real app on 2026-11-05, in a second language.
         ("What you can see on this page.", Intent::Describe),
         ("What you can see on this page?", Intent::Describe),
+        // The owner's test of 0.2.4: these went to the chat, which has no eyes.
+        ("what we can see on this page", Intent::Describe),
+        ("recommend me video from this frame.", Intent::Describe),
+        ("Recommend a video from this page", Intent::Describe),
+        ("Посоветуй видео с этой страницы", Intent::Describe),
+        ("Что мы видим на этой странице?", Intent::Describe),
+        ("Что мы видим?", Intent::Describe),
+        // Words that only sound like the window: no look.
+        ("recommend me video", Intent::Chat),
+        ("I read it in this book", Intent::Chat),
+        ("Что мы видим в зеркале?", Intent::Chat),
+        ("I was in this frame of mind when I signed it", Intent::Chat),
+        // A how question keeps its lesson (Cursor #1868).
+        ("How do I print from this window?", Intent::How),
+        // Said with the page named (Gemini #1867).
+        ("What can we see?", Intent::Describe),
+        ("What do we see here?", Intent::Describe),
+        ("Что мы видим здесь?", Intent::Describe),
+        ("What can we see on this web page?", Intent::Describe),
+        ("Recommend a video from this web page.", Intent::Describe),
+        ("Recommend a video from the page.", Intent::Describe),
+        ("Tell me more about this page.", Intent::Describe),
+        ("Please translate this page into Russian.", Intent::Describe),
+        ("Посоветуй видео с этой веб-страницы.", Intent::Describe),
+        ("О чём эта страница?", Intent::Describe),
+        ("Переведи эту страницу.", Intent::Describe),
+        (
+            "If you can't see on this page, recommend me some video.",
+            Intent::Describe,
+        ),
+        // A real thing in the room, or a place with no request: no screenshot (invariant 3).
+        (
+            "Why is there frost on my window every morning?",
+            Intent::Chat,
+        ),
+        ("I can see the garden from my window.", Intent::Chat),
+        ("A robin is singing at my window.", Intent::Chat),
+        ("What size photo fits in this frame?", Intent::Chat),
+        (
+            "They put an extra coffee on my tab at the cafe.",
+            Intent::Chat,
+        ),
+        (
+            "I spilled tea on this page of my library book, will baking soda dry it?",
+            Intent::Chat,
+        ),
+        (
+            "My arm is sore at this site after the flu shot.",
+            Intent::Chat,
+        ),
+        ("What do we see through the window at night?", Intent::Chat),
+        (
+            "Сильно дует с этого окна, чем заклеить раму на зиму?",
+            Intent::Chat,
+        ),
+        (
+            "В рецепте на этой странице книги две ложки соли, это не много?",
+            Intent::Chat,
+        ),
+        (
+            "Я вчера заказала очки на этом сайте, сколько обычно идёт посылка?",
+            Intent::Chat,
+        ),
         ("Hi mate, what can you see on this page?", Intent::Describe),
         ("What can you see?", Intent::Describe),
         ("What do you see here?", Intent::Describe),

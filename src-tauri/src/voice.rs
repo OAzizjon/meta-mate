@@ -153,7 +153,7 @@ struct TextQuestions {
 /// Queues a text question on the voice loop, with the same barge-in as a new press.
 pub(crate) fn ask_text(app: &AppHandle, text: String) -> bool {
     if let Some(questions) = app.try_state::<TextQuestions>() {
-        let target = remembered_target(app);
+        let target = look_target(app);
         return questions
             .sender
             .send(Input::Text(text, target, None))
@@ -166,9 +166,22 @@ pub(crate) fn ask_chat(app: &AppHandle, text: String, epoch: u64) -> bool {
     app.try_state::<TextQuestions>().is_some_and(|questions| {
         questions
             .sender
-            .send(Input::Text(text, remembered_target(app), Some(epoch)))
+            .send(Input::Text(text, look_target(app), Some(epoch)))
             .is_ok()
     })
+}
+
+/// Where a question asked with no app in front looks: the app the person sees on top (one
+/// opened behind our window was never in front, so it is not remembered), else the app last
+/// in front.
+fn look_target(app: &AppHandle) -> Option<mm_platform::TargetWindow> {
+    let own: Vec<mm_win32::HWND> = own_windows(app)
+        .into_iter()
+        .map(|handle| mm_win32::HWND(handle as *mut std::ffi::c_void))
+        .collect();
+    mm_win32::window::top_target(&own)
+        .map(|target| target.window)
+        .or_else(|| remembered_target(app))
 }
 
 /// Queues Mate's "What's this?" question (explain.rs) like a typed one: the same sign-in
@@ -774,8 +787,10 @@ async fn run(
                     state: "thinking",
                 });
                 if let Some(transcript) = session.transcript.take() {
-                    // The chat is in front: look where its typed questions look.
-                    let target = session.from_chat.then(|| remembered_target(&app));
+                    // The chat is in front, or Ctrl was held over Home, Chat or the desktop:
+                    // look where typed questions look, not at nothing.
+                    let target = (session.from_chat || mm_win32::window::nothing_in_front())
+                        .then(|| look_target(&app));
                     session.answer = Some(tokio::spawn(answer(
                         app.clone(),
                         proxy.clone(),
@@ -1478,10 +1493,21 @@ fn microphone_line(error: &MicError) -> &'static str {
 
 /// What Mate says when a call fails: a refused sign-in is not a lost connection.
 pub(crate) fn error_line(error: &ProxyError) -> &'static str {
-    if matches!(error, ProxyError::SessionRefused) {
-        "robot.sign_in_again"
-    } else {
-        "robot.network_error"
+    match error {
+        ProxyError::SessionRefused => "robot.sign_in_again",
+        // A used-up allowance: "try again in a minute" would not help.
+        ProxyError::Closed(4429) => "robot.day_limit",
+        ProxyError::Refused {
+            status: 429,
+            message,
+        } if matches!(
+            message.as_str(),
+            "invite_budget" | "invite_calls" | "daily_budget"
+        ) =>
+        {
+            "robot.day_limit"
+        }
+        _ => "robot.network_error",
     }
 }
 
@@ -1518,6 +1544,10 @@ async fn cache_phrases(proxy: Proxy, phrases: Phrases, resource_dir: Option<std:
         "robot.no_microphone",
         "robot.didnt_catch",
         "robot.open_browser_first",
+        // Without them a look that ends early would end in silence.
+        "robot.cant_look",
+        "robot.look_click_first",
+        "robot.look_no_ok",
     ]) {
         for (voice, locale) in [
             ("en", include_str!("../../locales/en.json")),
@@ -1624,6 +1654,21 @@ mod tests {
             assert_eq!(phrase(&phrases, "en", key), Some(vec![1]));
             assert_eq!(phrase(&phrases, "ru", key), Some(vec![2]));
         }
+        for error in [
+            ProxyError::Closed(4429),
+            ProxyError::Refused {
+                status: 429,
+                message: "invite_budget".to_owned(),
+            },
+        ] {
+            assert_eq!(error_line(&error), "robot.day_limit");
+        }
+        // Meta's own rate limit passes in a minute.
+        let busy = ProxyError::Refused {
+            status: 429,
+            message: "rate limited".to_owned(),
+        };
+        assert_eq!(error_line(&busy), "robot.network_error");
         let key = error_line(&ProxyError::SessionRefused);
         assert_eq!(key, "robot.sign_in_again");
         assert_eq!(phrase(&phrases, "en", key), None);

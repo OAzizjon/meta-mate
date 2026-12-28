@@ -196,8 +196,19 @@ impl UiSnapshot {
         self.flat_reason().is_some()
     }
 
+    /// `flat` for a window whose host is known: a top-level Chromium window (`Target::chromium`)
+    /// names its host even when the walk does not list the host pane (D94).
+    pub fn flat_in(&self, chromium_window: bool) -> bool {
+        self.flat_reason_in(chromium_window).is_some()
+    }
+
     /// Why the window counts as flat, for the trace: ids, types and counts, never names.
     pub fn flat_reason(&self) -> Option<String> {
+        self.flat_reason_in(false)
+    }
+
+    /// `flat_reason` for a window whose host is known (`flat_in`).
+    pub fn flat_reason_in(&self, chromium_window: bool) -> Option<String> {
         let mut chrome: BTreeSet<&str> = self
             .elements
             .iter()
@@ -268,13 +279,15 @@ impl UiSnapshot {
                     .elements
                     .iter()
                     .any(|e| readable(&e) && e.control_type == "Edit"));
-        // The native pane Chromium hosts its page in, by its fixed name, with the page in it.
-        let chromium_host = self.elements.iter().any(|e| {
-            e.control_type == "Pane"
-                && e.name == CHROMIUM_HOST_PANE
-                && !e.offscreen
-                && parents.contains(e.id.as_str())
-        });
+        // The native pane Chromium hosts its page in, by its fixed name, with the page in it;
+        // the real walk does not list it, so the window's own class also says so (D94).
+        let chromium_host = chromium_window
+            || self.elements.iter().any(|e| {
+                e.control_type == "Pane"
+                    && e.name == CHROMIUM_HOST_PANE
+                    && !e.offscreen
+                    && parents.contains(e.id.as_str())
+            });
         // A large opaque surface can sit beside a perfectly accessible toolbar. Chromium
         // alone keeps empty, nameless helper panes (scrims, overlay views) the size of the
         // page beside it: with the page read out, those hide nothing. Anything else fails
@@ -655,6 +668,32 @@ mod tests {
         let mut nodes = page();
         nodes.push(child_at("surface", "root", "Pane", full));
         assert!(snapshot(nodes).flat());
+        // What a real Chrome window gives (D93, D94): no host pane in the walk, a nameless leaf
+        // pane beside the page. The window's class says Chromium, and only then does it pass.
+        let mut nodes = page();
+        nodes.push(child_at("scrim", "root", "Pane", full));
+        let real = snapshot(nodes);
+        assert!(!real.flat_in(true));
+        assert!(real.flat_in(false));
+        // The class alone proves nothing: every other reason to ask still stands.
+        let mut nodes = page();
+        nodes[2].name = String::new();
+        nodes.push(child_at("scrim", "root", "Pane", full));
+        assert!(
+            snapshot(nodes).flat_in(true),
+            "a page that reads as nothing"
+        );
+        let mut nodes = page();
+        let mut named = child_at("viewer", "root", "Pane", full);
+        named.name = "Remote session".into();
+        nodes.push(named);
+        assert!(snapshot(nodes).flat_in(true), "a named pane");
+        let mut nodes = page();
+        nodes.push(child_at("canvas", "doc", "Pane", full));
+        assert!(snapshot(nodes).flat_in(true), "a surface inside the page");
+        let mut nodes = page();
+        nodes.push(child_at("custom", "root", "Custom", full));
+        assert!(snapshot(nodes).flat_in(true), "not a pane");
         // A native app with a toolbar and an edit box, no page: the pane stays opaque.
         let nodes = vec![
             element("root", "Window", full),

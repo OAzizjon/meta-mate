@@ -11,9 +11,12 @@ This changelog follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 - The demo video: 2:00, the maker's pieces short and in split screen, Mate's real answers full screen, a quiet original music bed, retimed motion graphics, and the noise bursts gone (`mm cut`: fixed gain, split screen, push-in, soft row edges; `tools/synth_music.py`).
 - A lesson's tag stands only when that very element is at its target's centre (Gemini).
 
-### Known
+### Fixed
 
-- The first question in a Chrome or Edge window still asks for F8 or a click on Mate, once per window: the exception in 0.2.3 and 0.2.4 does not take effect in a real window, because the walk does not list the pane it looks for (D93). It fails closed, so nothing leaks; it is one extra step.
+- Asking with Home, Chat or the desktop in front no longer answers "I can't see that here": Mate looks at the app you see on top (D94).
+- Chrome and Edge no longer ask for F8 or a click on an ordinary page: the browser's own window is recognised by its class and executable, since the walk does not list its host pane (D94). Canvas pages, named panes, unread pages and remote windows still ask.
+- "What we can see on this page" and "recommend a video from this page" now look at the window instead of answering without eyes.
+- Clearer lines: a window that must be clicked first, a look without permission, a used-up daily allowance (it said "I can't connect"), and a recording with no sound no longer claims the microphone is broken.
 
 ## [0.2.4] - 2026-11-05
 

@@ -89,12 +89,24 @@ pub fn prepare(
     prepare_at(snapshot, capture, painted, frame, false)
 }
 
+#[cfg(test)]
 fn prepare_at(
+    snapshot: UiSnapshot,
+    capture: &CapturedImage,
+    painted: &[PhysRect],
+    window_frame: PhysRect,
+    consent: bool,
+) -> Result<Look, LookError> {
+    prepare_in(snapshot, capture, painted, window_frame, consent, false)
+}
+
+fn prepare_in(
     mut snapshot: UiSnapshot,
     capture: &CapturedImage,
     painted: &[PhysRect],
     window_frame: PhysRect,
     consent: bool,
+    chromium: bool,
 ) -> Result<Look, LookError> {
     for element in &mut snapshot.elements {
         if was_password(snapshot.target, window_frame, element) {
@@ -147,7 +159,7 @@ fn prepare_at(
         snapshot_truncated: snapshot.truncated,
         // Consent only waives flat-window classification; ambiguous private edits
         // are in `hidden` and must already have passed the bounds check above.
-        unclassified_sensitive_field: snapshot.flat() && !consent,
+        unclassified_sensitive_field: snapshot.flat_in(chromium) && !consent,
         max_edge: MAX_EDGE,
     })
     .map_err(LookError::Redaction)?;
@@ -372,6 +384,10 @@ pub enum LookFailure {
     Changed,
     /// Our own windows could not be found, so they could not be hidden from the picture.
     OwnWindows,
+    /// The window needs a yes given in it, and another window is in front.
+    NotInFront,
+    /// The look question ended without a yes: Esc, no answer in time, or another window.
+    NotAllowed,
     /// The question was cancelled (a newer press) before the copy.
     Cancelled,
 }
@@ -385,6 +401,8 @@ impl std::fmt::Display for LookFailure {
             Self::Prepare(error) => write!(f, "{error}"),
             Self::Changed => f.write_str("the window changed during the look"),
             Self::OwnWindows => f.write_str("our windows are not known"),
+            Self::NotInFront => f.write_str("the window that must answer is not in front"),
+            Self::NotAllowed => f.write_str("no yes to the look question"),
             Self::Cancelled => f.write_str("cancelled"),
         }
     }
@@ -398,6 +416,8 @@ impl LookFailure {
                 "robot.private_window"
             }
             Self::NoWindow => "robot.cant_find",
+            Self::NotInFront => "robot.look_click_first",
+            Self::NotAllowed => "robot.look_no_ok",
             Self::Capture(mm_win32::capture::CaptureError::Black) => "robot.protected_window",
             Self::Uia
             | Self::Capture(_)
@@ -808,7 +828,11 @@ fn look_once(
     // again before asking (nothing is copied in between).
     let mut rewalks = 0;
     while !granted_now
-        && let Some(delay) = flat_rewalk(target.requires_consent, snapshot.flat(), rewalks)
+        && let Some(delay) = flat_rewalk(
+            target.requires_consent,
+            snapshot.flat_in(target.chromium),
+            rewalks,
+        )
     {
         std::thread::sleep(delay);
         if !wanted() {
@@ -826,16 +850,31 @@ fn look_once(
     }
     // Check the actual walk before scan results can make a flat tree look complete.
     // Ambiguous private edits need no consent: they are always painted (`hidden_ids`).
-    let needs_consent = target.requires_consent || snapshot.flat();
+    let needs_consent = target.requires_consent || snapshot.flat_in(target.chromium);
     if needs_consent && crate::voice::trace_on() {
         eprintln!(
             "look: asks; remote or foreign: {}, flat: {:?}",
             target.requires_consent,
-            snapshot.flat_reason()
+            snapshot.flat_reason_in(target.chromium)
         );
     }
     if !consent && needs_consent {
-        if !wanted() || !confirm(target.window) || !wanted() {
+        if !wanted() {
+            return Err(LookFailure::Cancelled);
+        }
+        // The answer counts only in that window: asked from Chat or Home, showing the question
+        // would end it at once and blame the window.
+        if !window::foreground_target(own).is_some_and(|front| front.window == target.window) {
+            return Err(LookFailure::NotInFront);
+        }
+        if !confirm(target.window) {
+            return Err(if wanted() {
+                LookFailure::NotAllowed
+            } else {
+                LookFailure::Cancelled
+            });
+        }
+        if !wanted() {
             return Err(LookFailure::Cancelled);
         }
         if target_now().as_ref() != Some(&target) {
@@ -932,7 +971,7 @@ fn look_once(
         .map_err(|_| LookFailure::Uia)?;
     remember_passwords(again.target, target.frame, &mut again.elements);
     let second = scan(&walker, &target).ok_or(LookFailure::Uia)?;
-    let unclassifiable = again.flat();
+    let unclassifiable = again.flat_in(target.chromium);
     complete_with(&mut again, &second);
     // Both reads feed memory before comparing, including a newly revealed password.
     remember_passwords(snapshot.target, target.frame, &mut snapshot.elements);
@@ -958,8 +997,15 @@ fn look_once(
         started.elapsed().as_millis(),
         painted.len()
     );
-    let mut look = prepare_at(snapshot, &capture, &painted, target.frame, consent)
-        .map_err(LookFailure::Prepare)?;
+    let mut look = prepare_in(
+        snapshot,
+        &capture,
+        &painted,
+        target.frame,
+        consent,
+        target.chromium,
+    )
+    .map_err(LookFailure::Prepare)?;
     look.cut = cut;
     look.window_frame = target.frame;
     Ok(look)
@@ -1133,6 +1179,32 @@ mod tests {
         right: 500,
         bottom: 350,
     };
+
+    /// Not only the question: the first copy's checks must agree, or the look ends with
+    /// "I couldn't see this window clearly" (Codex #1860).
+    #[test]
+    fn a_chromium_browsers_helper_pane_passes_the_whole_look_without_a_yes() {
+        let mut text = element(
+            "e2",
+            "Text",
+            "Out for delivery",
+            PhysRect::new(110, 60, 200, 80).unwrap(),
+        );
+        text.parent = Some("e1".into());
+        let mut page = snapshot();
+        page.elements = vec![
+            element("e0", "Window", "Parcel", REGION),
+            element("e1", "Document", "", REGION),
+            text,
+            element("e3", "Pane", "", REGION),
+        ];
+        complete_with(&mut page, &[]);
+        assert!(!page.flat_in(true));
+        assert!(prepare_in(page.clone(), &capture(), &[], REGION, false, true).is_ok());
+        // In any other window the same tree needs the person's yes.
+        assert!(page.flat_in(false));
+        assert!(prepare_in(page, &capture(), &[], REGION, false, false).is_err());
+    }
 
     #[test]
     fn opaque_telegram_and_raster_login_require_one_look_consent() {

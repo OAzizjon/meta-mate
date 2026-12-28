@@ -35,6 +35,8 @@ const LESSON_MARKER_KEYS: ReadonlySet<AnswerLineKey> = new Set<AnswerLineKey>([
 const LESSON_REFUSAL_KEYS: ReadonlySet<AnswerLineKey> = new Set<AnswerLineKey>([
   "robot.cant_find",
   "robot.cant_look",
+  "robot.look_click_first",
+  "robot.look_no_ok",
   "robot.protected_window",
   "robot.window_closed",
   "robot.private_window",
@@ -49,6 +51,7 @@ const LESSON_REFUSAL_KEYS: ReadonlySet<AnswerLineKey> = new Set<AnswerLineKey>([
   "robot.sign_in_again",
   "robot.sign_in_first",
   "robot.guest_limit",
+  "robot.day_limit",
 ]);
 
 export type CueEvent =

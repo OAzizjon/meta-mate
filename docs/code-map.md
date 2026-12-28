@@ -193,8 +193,8 @@ Each file with its purpose, then its public items: Rust `pub` (and `pub(crate)`)
 - crates/mm-platform/src/target.rs — The user's window a request is about, as opaque ids (no Win32 types).
   TargetWindow:6
 - crates/mm-platform/src/ui_snapshot.rs — A flat snapshot of the target's UI Automation tree, as in `fixtures/uia/*.json`.
-  is_interactive_type:29 UiSnapshot:35 UiSnapshot::unclassifiable:167 UiSnapshot::ambiguous_private_edits:172 UiSnapshot::flat:195 UiSnapshot::flat_reason:200 UiSnapshot::hidden_ids:308 UiSnapshot::element:381
-  UiSnapshot::element_at:388 UiSnapshot::target_at:407 mostly_inside:417 same_hidden:432 UiElement:461 UiElement::private_label:485
+  is_interactive_type:29 UiSnapshot:35 UiSnapshot::unclassifiable:167 UiSnapshot::ambiguous_private_edits:172 UiSnapshot::flat:195 UiSnapshot::flat_in:201 UiSnapshot::flat_reason:206 UiSnapshot::flat_reason_in:211
+  UiSnapshot::hidden_ids:321 UiSnapshot::element:394 UiSnapshot::element_at:401 UiSnapshot::target_at:420 mostly_inside:430 same_hidden:445 UiElement:474 UiElement::private_label:498
   inline tests (28)
 - crates/mm-platform/src/ui_tree.rs — Reading the target's UI Automation tree.
   UiTree:10
@@ -249,9 +249,9 @@ Each file with its purpose, then its public items: Rust `pub` (and `pub(crate)`)
   UiaWalker::snapshot_with_popups:162 UiaWalker::sensitive:187
   inline tests (7)
 - crates/mm-win32/src/window.rs — The window a "where is it?" question is about: the user's foreground window, its visible popups (menus and dropdowns are separate windows, Known pitfalls) and the screen region that holds them, in …
-  process_name:137 settings_foreground:159 Target:193 foreground_target:211 remembered_target:217 exists:223 still_shown:268 occluders:278
-  region_of:382 lesson_followup:544 existing_windows:576
-  inline tests (22)
+  process_name:150 settings_foreground:172 Target:206 foreground_target:226 remembered_target:232 nothing_in_front:240 top_target:256 exists:293
+  still_shown:339 occluders:349 region_of:453 lesson_followup:615 existing_windows:647
+  inline tests (23)
 - crates/mm-win32/src/winevent.rs — Window changes on an out-of-context hook thread.
   LOCATION:16 Event:43 WindowHook:55 start:72 Follow:142 follow:149
   inline tests (2)
@@ -338,9 +338,9 @@ Each file with its purpose, then its public items: Rust `pub` (and `pub(crate)`)
   tree_is_flat:23 outline_allowed:44 sam_outline:95
   inline tests (3)
 - src-tauri/src/screen.rs — "Where's the button?" (docs/plan.md Day 4), the part between the platform and the model: one look at the target window turned into what the model may see and point at, and its answer turned back into …
-  MAX_EDGE:21 MAX_LISTED:25 Look:28 LookError:56 Look::resolve_live:190 Look::scan:230 Look::parser_settings:284 Look::resolve:298
-  LookFailure:361 LookFailure::line:395 take_look_at:536 consent_clicked:604 confirm_look:612 confirm_question:630 probe:1037
-  inline tests (32)
+  MAX_EDGE:21 MAX_LISTED:25 Look:28 LookError:56 Look::resolve_live:202 Look::scan:242 Look::parser_settings:296 Look::resolve:310
+  LookFailure:373 LookFailure::line:413 take_look_at:556 consent_clicked:624 confirm_look:632 confirm_question:650 probe:1080
+  inline tests (33)
 - src-tauri/src/selftest.rs — Spike S1 without a person at the desk: run with `--s1-selftest`.
   spawn:41 spawn_control:151
 - src-tauri/src/settings.rs — The user's settings (WP30): the settings window (settings.html, src/settings/model.ts) reads them with `load_settings` and saves them with `save_settings`.
@@ -358,7 +358,7 @@ Each file with its purpose, then its public items: Rust `pub` (and `pub(crate)`)
 - src-tauri/src/teacher/inputs.rs — The person's clicks while a lesson runs: the low-level mouse hook, recognized into clicks and double clicks, sent to the lesson.
   Clicks:5 listen_for_clicks:9 Keys:40 listen_for_keys:44
 - src-tauri/src/teacher/lesson.rs — One lesson for `question`.
-  teach:41 screenshot_wait_expired:712 input_staleness:717
+  teach:41 screenshot_wait_expired:707 input_staleness:712
 - src-tauri/src/teacher/presentation.rs — Check the whole snapshot ancestry, including the window's title, before offering.
   pressable:4 PRAISE:60 line_key:67 targets_for:97 lesson_session:165 fell_back:177 outline_unlisted:183 wav_duration:242
   speak:249 family_note_line:288 speak_family_note:296 finish:312
@@ -370,9 +370,9 @@ Each file with its purpose, then its public items: Rust `pub` (and `pub(crate)`)
   update_install:541
   inline tests (4)
 - src-tauri/src/voice.rs — The live voice loop (docs/plan.md Day 2): push-to-talk → microphone → speech recognition (the socket opens at key-down, D44) → Muse Spark → MateScript timeline → MMS-TTS sentence by sentence, all …
-  Phrases:92 VoiceLoop:133 ask_text:154 ask_chat:165 ask_explain:176 chat_talk:182 remembered_target:187 show_line:197
-  start:205 ask:239 proxy_config:322 trace_on:1280 invalidate_overlays:1365 overlays_changed:1369 phrase:1425 say_line:1431
-  error_line:1480 voice_of:1488
+  Phrases:92 VoiceLoop:133 ask_text:154 ask_chat:165 ask_explain:189 chat_talk:195 remembered_target:200 show_line:210
+  start:218 ask:252 proxy_config:335 trace_on:1295 invalidate_overlays:1380 overlays_changed:1384 phrase:1440 say_line:1446
+  error_line:1495 voice_of:1514
   inline tests (8)
 - src-tauri/src/voice_selftest.rs — `--voice-selftest FILE.wav [--proxy URL]`: the whole voice path against the dev proxy, unattended, with every latency measured.
   run_if_requested:26
@@ -382,8 +382,8 @@ Each file with its purpose, then its public items: Rust `pub` (and `pub(crate)`)
 - src/audio/context.ts — AudioContext lifecycle and gesture-free unlock for the audio-owner WebView.
   AUDIO_SAMPLE_RATE:8 initAudioContext:21 ensureResumed:35 toResumeState:64 bindAutoResume:72
 - src/audio/cue-policy.ts — Pure sound-cue policy for Mate's window: maps answer, beam, lesson, presence, and menu events to cues.
-  CUE_COOLDOWN_MS:17 CueEvent:54 CueDecision:73 CuePolicyState:78 CuePolicyContext:93 CuePolicyOptions:101 CuePolicy:109 cueLevelForMode:117
-  cueGainForMode:122 isLessonLineKey:132 isLessonRefusalLineKey:137 isLessonItem:142 createCuePolicyState:154 decideCue:176 createCuePolicy:397
+  CUE_COOLDOWN_MS:17 CueEvent:57 CueDecision:76 CuePolicyState:81 CuePolicyContext:96 CuePolicyOptions:104 CuePolicy:112 cueLevelForMode:120
+  cueGainForMode:125 isLessonLineKey:135 isLessonRefusalLineKey:140 isLessonItem:145 createCuePolicyState:157 decideCue:179 createCuePolicy:400
   tests: src/audio/cue-policy.test.ts (7)
 - src/audio/idle.ts — Audio clock policy, independent of the DOM and the worklet for Node tests.
   AUDIO_IDLE_MS:2 PlaybackLease:4 AudioIdleController:11
@@ -523,8 +523,8 @@ Each file with its purpose, then its public items: Rust `pub` (and `pub(crate)`)
   AnswerGenerations:4 HeldPresentation:47
   tests: src/ipc/answer-generation.test.ts (10)
 - src/ipc/answer-stream.ts — Rust → Mate's WebView: the one ordered Tauri channel of `src-tauri/src/answer_stream.rs` (`AnswerMsg`, serde internal tagging on `type`, camelCase fields).
-  ANSWER_STATES:13 AnswerState:14 ANSWER_MODELS:16 AnswerModel:19 ANSWER_LINE_KEYS:22 AnswerLineKey:68 AnswerMsg:71 parseAnswerMsg:114
-  decodePcm:181 AnswerConnect:204 subscribeAnswerStream:211 PlaybackReport:245 MateRect:255 pointAt:266 reportPlayback:285
+  ANSWER_STATES:13 AnswerState:14 ANSWER_MODELS:16 AnswerModel:19 ANSWER_LINE_KEYS:22 AnswerLineKey:72 AnswerMsg:75 parseAnswerMsg:118
+  decodePcm:185 AnswerConnect:208 subscribeAnswerStream:215 PlaybackReport:249 MateRect:259 pointAt:270 reportPlayback:289
   tests: src/ipc/answer-stream.test.ts (15)
 - src/ipc/timeline.ts — The MateScript timeline as it arrives from Rust: one `{"kind", "value"}` object per item (`crates/mm-core/src/matescript/timeline.rs`, serde adjacent tagging).
   Level:6 Sound:9 Point:16 Step:21 Bound:28 Say:36 TimelineItem:43 parseTimelineItem:66
@@ -832,13 +832,13 @@ Rust `#[tauri::command]` <- TypeScript string literals naming it (`invoke("name"
 - `open_practice` src-tauri/src/home.rs:59 <- src/home.ts:472
 - `open_settings_window` src-tauri/src/lib.rs:542 <- src/home.ts:34, src/mate-menu.ts:7
 - `open_under_the_hood` src-tauri/src/debug_view.rs:121 <- src/settings/dev-view.ts:12
-- `point_at` src-tauri/src/pointing.rs:371 <- src/ipc/answer-stream.ts:273
+- `point_at` src-tauri/src/pointing.rs:371 <- src/ipc/answer-stream.ts:277
 - `quit_app` src-tauri/src/presence.rs:27 <- src/home.ts:530, src/mate-menu.ts:11
-- `report_playback` src-tauri/src/answer_stream.rs:397 <- src/ipc/answer-stream.ts:292
+- `report_playback` src-tauri/src/answer_stream.rs:397 <- src/ipc/answer-stream.ts:296
 - `save_settings` src-tauri/src/settings.rs:331 <- src/settings/model.ts:314
 - `sign_in` src-tauri/src/auth.rs:177 <- src/settings/account.ts:254
 - `sign_out` src-tauri/src/auth.rs:278 <- src/settings/account.ts:275
-- `subscribe_answer_stream` src-tauri/src/answer_stream.rs:423 <- src/ipc/answer-stream.ts:302
+- `subscribe_answer_stream` src-tauri/src/answer_stream.rs:423 <- src/ipc/answer-stream.ts:306
 - `try_as_guest` src-tauri/src/signin.rs:214 <- src/signin.ts:118
 - `update_check` src-tauri/src/updater.rs:535 <- src/settings/update-view.ts:10
 - `update_install` src-tauri/src/updater.rs:541 <- src/settings/update-view.ts:11
@@ -849,7 +849,7 @@ Rust `#[tauri::command]` <- TypeScript string literals naming it (`invoke("name"
 Commands accepting `Channel<...>` <- TypeScript `new Channel` bindings passed to them.
 
 - `chat_subscribe` src-tauri/src/chat.rs:394 <- src/chat.ts:366
-- `subscribe_answer_stream` src-tauri/src/answer_stream.rs:423 <- src/ipc/answer-stream.ts:300
+- `subscribe_answer_stream` src-tauri/src/answer_stream.rs:423 <- src/ipc/answer-stream.ts:304
 
 ### Files on disk
 
@@ -876,12 +876,12 @@ Tauri events by name: `emit`/`emit_to` and `listen`/`once` calls in Rust (rs) an
 - `highlight-burst`: rs emit src-tauri/src/highlight.rs:306; ts listen src/highlight.ts:613; const src-tauri/src/highlight.rs:16, src/highlight/geometry.ts:106
 - `home-closed-hint`: rs emit src-tauri/src/home.rs:36; ts listen src/mate.ts:655
 - `lesson-card`: rs emit src-tauri/src/card.rs:470; ts listen src/card-page.ts:26; const src-tauri/src/card.rs:38, src/card.ts:40
-- `lesson-interrupt`: rs emit src-tauri/src/voice.rs:588; ts listen src/mate.ts:382; const src/mate.ts:41
+- `lesson-interrupt`: rs emit src-tauri/src/voice.rs:601; ts listen src/mate.ts:382; const src/mate.ts:41
 - `mate-hiding`: rs emit src-tauri/src/presence.rs:59; ts listen src/mate.ts:626
 - `mate-jump`: rs emit src-tauri/src/highlight.rs:121; ts listen src/highlight.ts:603; const src-tauri/src/highlight.rs:55, src/highlight/jump.ts:6
 - `mate-menu-outside`: rs emit src-tauri/src/presence.rs:206; ts listen src/mate.ts:625
 - `mate-woke`: rs emit src-tauri/src/presence.rs:108; ts listen src/mate.ts:630
-- `safety-check`: rs emit src-tauri/src/voice.rs:1032; ts listen src/mate.ts:415; const src-tauri/src/voice.rs:70, src/safety-stamp.ts:9
+- `safety-check`: rs emit src-tauri/src/voice.rs:1047; ts listen src/mate.ts:415; const src-tauri/src/voice.rs:70, src/safety-stamp.ts:9
 - `settings-changed`: rs emit src-tauri/src/settings.rs:359,408; ts listen src/highlight.ts:594, src/home-page.ts:19, src/i18n/settings.ts:13, src/mate.ts:60, src/settings.ts:184; const src-tauri/src/settings.rs:25, src/settings/model.ts:28
 - `voice-bar`: rs emit src-tauri/src/highlight.rs:105,115; ts listen src/highlight.ts:598; const src-tauri/src/highlight.rs:53, src/highlight/voicebar.ts:7
 
@@ -907,7 +907,7 @@ Server route decorators <- Rust string literals (URLs, `format!` templates) that
 The header names the kind of a proxy call: server `CallKind` value (py) and the Rust `CallKind` variant that sends it (rs), then the Rust calls that use it.
 
 - header: rs src-tauri/src/proxy.rs:416; py server/metamate_proxy/responses_route.py:68
-- `answer`: py server/metamate_proxy/policy.py:74; rs src-tauri/src/proxy.rs:70; used src-tauri/src/voice.rs:1217,1232, src-tauri/src/voice_selftest.rs:179
+- `answer`: py server/metamate_proxy/policy.py:74; rs src-tauri/src/proxy.rs:70; used src-tauri/src/voice.rs:1232,1247, src-tauri/src/voice_selftest.rs:179
 - `computer`: py server/metamate_proxy/policy.py:75; rs src-tauri/src/proxy.rs:71; used src-tauri/src/teacher/lesson.rs:138
 - `intent`: py server/metamate_proxy/policy.py:72; rs src-tauri/src/proxy.rs:68
 - `sam`: py server/metamate_proxy/policy.py:76; rs src-tauri/src/proxy.rs:72; used src-tauri/src/sam.rs:108
@@ -942,49 +942,52 @@ Keys of locales/en.json: Rust uses (rs) and keys without literal use are listed 
 - `open.confirm_installed`: rs src-tauri/src/opening.rs:52
 - `open.exact_name`: rs src-tauri/src/opening.rs:41
 - `open.failed`: rs src-tauri/src/opening.rs:77,164; ts src/mate.ts:444
-- `open.not_installed`: rs src-tauri/src/voice.rs:1080
+- `open.not_installed`: rs src-tauri/src/voice.rs:1095
 - `open.remote_warning`: rs src-tauri/src/opening.rs:25
 - `practice.title`: rs src-tauri/src/home.rs:66; ts src/practice.ts:198,210
-- `robot.cant_find`: rs src-tauri/src/chat.rs:201, src-tauri/src/home.rs:137, src-tauri/src/pointing.rs:417, src-tauri/src/screen.rs:400, src-tauri/src/teacher/lesson.rs:340, src-tauri/src/teacher/presentation.rs:78, src-tauri/src/voice.rs:1322; ts src/audio/cue-policy.ts:36, src/audio/types.ts:189, src/ipc/answer-stream.ts:33, src/mate-logic.ts:290,295
-- `robot.cant_look`: rs src-tauri/src/screen.rs:407, src-tauri/src/teacher/lesson.rs:102; ts src/audio/cue-policy.ts:37, src/ipc/answer-stream.ts:36
+- `robot.cant_find`: rs src-tauri/src/chat.rs:201, src-tauri/src/home.rs:137, src-tauri/src/pointing.rs:417, src-tauri/src/screen.rs:418, src-tauri/src/teacher/lesson.rs:335, src-tauri/src/teacher/presentation.rs:78, src-tauri/src/voice.rs:1337; ts src/audio/cue-policy.ts:36, src/audio/types.ts:189, src/ipc/answer-stream.ts:33, src/mate-logic.ts:290,295
+- `robot.cant_look`: rs src-tauri/src/screen.rs:427, src-tauri/src/teacher/lesson.rs:102, src-tauri/src/voice.rs:1548; ts src/audio/cue-policy.ts:37, src/ipc/answer-stream.ts:36
 - `robot.checking_safety`: rs src-tauri/src/voice.rs:67
-- `robot.click_app_first`: rs src-tauri/src/teacher/lesson.rs:506,651,652; ts src/ipc/answer-stream.ts:47
-- `robot.click_stop`: rs src-tauri/src/chat.rs:206, src-tauri/src/voice.rs:724; ts src/ipc/answer-generation.ts:27, src/ipc/answer-stream.ts:34, src/mate-logic.ts:206,236
-- `robot.didnt_catch`: rs src-tauri/src/voice.rs:1462,1519; ts src/ipc/answer-stream.ts:31
-- `robot.do_it_for_me`: rs src-tauri/src/teacher/lesson.rs:389,397,624,630, src-tauri/src/teacher/presentation.rs:84; ts src/ipc/answer-stream.ts:61
-- `robot.done`: rs src-tauri/src/teacher/presentation.rs:80; ts src/audio/cue-policy.ts:32,248, src/ipc/answer-stream.ts:56
-- `robot.double_click`: rs src-tauri/src/teacher/presentation.rs:71; ts src/ipc/answer-stream.ts:50
-- `robot.guest_limit`: rs src-tauri/src/signin.rs:94; ts src/audio/cue-policy.ts:51, src/ipc/answer-stream.ts:45
-- `robot.look_consent`: rs src-tauri/src/screen.rs:623; ts src/ipc/answer-stream.ts:41, src/mate-logic.ts:251
+- `robot.click_app_first`: rs src-tauri/src/teacher/lesson.rs:501,646,647; ts src/ipc/answer-stream.ts:51
+- `robot.click_stop`: rs src-tauri/src/chat.rs:206, src-tauri/src/voice.rs:737; ts src/ipc/answer-generation.ts:27, src/ipc/answer-stream.ts:34, src/mate-logic.ts:206,236
+- `robot.day_limit`: rs src-tauri/src/voice.rs:1499,1508; ts src/audio/cue-policy.ts:54, src/ipc/answer-stream.ts:49
+- `robot.didnt_catch`: rs src-tauri/src/voice.rs:1477,1545; ts src/ipc/answer-stream.ts:31
+- `robot.do_it_for_me`: rs src-tauri/src/teacher/lesson.rs:384,392,619,625, src-tauri/src/teacher/presentation.rs:84; ts src/ipc/answer-stream.ts:65
+- `robot.done`: rs src-tauri/src/teacher/presentation.rs:80; ts src/audio/cue-policy.ts:32,251, src/ipc/answer-stream.ts:60
+- `robot.double_click`: rs src-tauri/src/teacher/presentation.rs:71; ts src/ipc/answer-stream.ts:54
+- `robot.guest_limit`: rs src-tauri/src/signin.rs:94; ts src/audio/cue-policy.ts:53, src/ipc/answer-stream.ts:48
+- `robot.look_click_first`: rs src-tauri/src/screen.rs:419, src-tauri/src/voice.rs:1549; ts src/audio/cue-policy.ts:38, src/ipc/answer-stream.ts:43
+- `robot.look_consent`: rs src-tauri/src/screen.rs:643; ts src/ipc/answer-stream.ts:42, src/mate-logic.ts:251
+- `robot.look_no_ok`: rs src-tauri/src/screen.rs:420, src-tauri/src/voice.rs:1550; ts src/audio/cue-policy.ts:39, src/ipc/answer-stream.ts:44
 - `robot.looking`: rs src-tauri/src/voice.rs:65
-- `robot.mic_busy`: rs src-tauri/src/voice.rs:1472; ts src/ipc/answer-stream.ts:30
-- `robot.mic_denied`: rs src-tauri/src/voice.rs:1471; ts src/ipc/answer-stream.ts:26
-- `robot.network_error`: rs src-tauri/src/chat.rs:448, src-tauri/src/teacher/presentation.rs:81, src-tauri/src/voice.rs:1484; ts src/audio/cue-policy.ts:48, src/ipc/answer-stream.ts:23
-- `robot.no_microphone`: rs src-tauri/src/voice.rs:705,1464,1474,1518; ts src/ipc/answer-stream.ts:24
-- `robot.open_browser_first`: rs src-tauri/src/home.rs:142, src-tauri/src/voice.rs:1520; ts src/ipc/answer-stream.ts:32
-- `robot.press_cancelled`: rs src-tauri/src/teacher/presentation.rs:86; ts src/audio/cue-policy.ts:45, src/ipc/answer-stream.ts:63
-- `robot.press_failed`: rs src-tauri/src/teacher/presentation.rs:87; ts src/audio/cue-policy.ts:46, src/ipc/answer-stream.ts:64
-- `robot.pressing`: rs src-tauri/src/teacher/presentation.rs:85; ts src/ipc/answer-stream.ts:62
-- `robot.private_window`: rs src-tauri/src/screen.rs:398; ts src/audio/cue-policy.ts:40, src/ipc/answer-stream.ts:39
-- `robot.protected_window`: rs src-tauri/src/screen.rs:401; ts src/audio/cue-policy.ts:38, src/ipc/answer-stream.ts:37
-- `robot.right_click`: rs src-tauri/src/teacher/presentation.rs:61, src-tauri/src/teacher/tests.rs:462,463; ts src/audio/cue-policy.ts:20,27, src/ipc/answer-stream.ts:52
-- `robot.right_click_2`: rs src-tauri/src/teacher/presentation.rs:62; ts src/audio/cue-policy.ts:21,28, src/ipc/answer-stream.ts:53
-- `robot.right_click_3`: rs src-tauri/src/teacher/presentation.rs:63; ts src/audio/cue-policy.ts:22,29, src/ipc/answer-stream.ts:54
-- `robot.right_click_4`: rs src-tauri/src/teacher/presentation.rs:64; ts src/audio/cue-policy.ts:23,30, src/ipc/answer-stream.ts:55
-- `robot.screen_changed`: rs src-tauri/src/teacher/presentation.rs:72; ts src/ipc/answer-stream.ts:51
-- `robot.sign_in_again`: rs src-tauri/src/teacher/lesson.rs:193, src-tauri/src/voice.rs:1482; ts src/audio/cue-policy.ts:49, src/ipc/answer-stream.ts:43
-- `robot.sign_in_first`: rs src-tauri/src/signin.rs:96; ts src/audio/cue-policy.ts:50, src/ipc/answer-stream.ts:44
-- `robot.sleep`: rs src-tauri/src/teacher/lesson.rs:486,585; ts src/audio/cue-policy.ts:47, src/ipc/answer-stream.ts:65
+- `robot.mic_busy`: rs src-tauri/src/voice.rs:1487; ts src/ipc/answer-stream.ts:30
+- `robot.mic_denied`: rs src-tauri/src/voice.rs:1486; ts src/ipc/answer-stream.ts:26
+- `robot.network_error`: rs src-tauri/src/chat.rs:448, src-tauri/src/teacher/lesson.rs:188, src-tauri/src/teacher/presentation.rs:81, src-tauri/src/voice.rs:1510; ts src/audio/cue-policy.ts:50, src/ipc/answer-stream.ts:23
+- `robot.no_microphone`: rs src-tauri/src/voice.rs:718,1479,1489,1544; ts src/ipc/answer-stream.ts:24
+- `robot.open_browser_first`: rs src-tauri/src/home.rs:142, src-tauri/src/voice.rs:1546; ts src/ipc/answer-stream.ts:32
+- `robot.press_cancelled`: rs src-tauri/src/teacher/presentation.rs:86; ts src/audio/cue-policy.ts:47, src/ipc/answer-stream.ts:67
+- `robot.press_failed`: rs src-tauri/src/teacher/presentation.rs:87; ts src/audio/cue-policy.ts:48, src/ipc/answer-stream.ts:68
+- `robot.pressing`: rs src-tauri/src/teacher/presentation.rs:85; ts src/ipc/answer-stream.ts:66
+- `robot.private_window`: rs src-tauri/src/screen.rs:416; ts src/audio/cue-policy.ts:42, src/ipc/answer-stream.ts:39
+- `robot.protected_window`: rs src-tauri/src/screen.rs:421; ts src/audio/cue-policy.ts:40, src/ipc/answer-stream.ts:37
+- `robot.right_click`: rs src-tauri/src/teacher/presentation.rs:61, src-tauri/src/teacher/tests.rs:462,463; ts src/audio/cue-policy.ts:20,27, src/ipc/answer-stream.ts:56
+- `robot.right_click_2`: rs src-tauri/src/teacher/presentation.rs:62; ts src/audio/cue-policy.ts:21,28, src/ipc/answer-stream.ts:57
+- `robot.right_click_3`: rs src-tauri/src/teacher/presentation.rs:63; ts src/audio/cue-policy.ts:22,29, src/ipc/answer-stream.ts:58
+- `robot.right_click_4`: rs src-tauri/src/teacher/presentation.rs:64; ts src/audio/cue-policy.ts:23,30, src/ipc/answer-stream.ts:59
+- `robot.screen_changed`: rs src-tauri/src/teacher/presentation.rs:72; ts src/ipc/answer-stream.ts:55
+- `robot.sign_in_again`: rs src-tauri/src/voice.rs:1497; ts src/audio/cue-policy.ts:51, src/ipc/answer-stream.ts:46
+- `robot.sign_in_first`: rs src-tauri/src/signin.rs:96; ts src/audio/cue-policy.ts:52, src/ipc/answer-stream.ts:47
+- `robot.sleep`: rs src-tauri/src/teacher/lesson.rs:481,580; ts src/audio/cue-policy.ts:49, src/ipc/answer-stream.ts:69
 - `robot.thinking`: rs src-tauri/src/voice.rs:64
 - `robot.thinking_2`: rs src-tauri/src/voice.rs:64
 - `robot.thinking_3`: rs src-tauri/src/voice.rs:64
-- `robot.thinking_harder`: rs src-tauri/src/teacher/lesson.rs:453,458; ts src/ipc/answer-stream.ts:59
-- `robot.too_many_turns`: rs src-tauri/src/teacher/presentation.rs:82; ts src/audio/cue-policy.ts:43, src/ipc/answer-stream.ts:57
-- `robot.update_failed`: rs src-tauri/src/updater.rs:382,395,411,417,422; ts src/ipc/answer-stream.ts:66
-- `robot.window_closed`: rs src-tauri/src/pointing.rs:384; ts src/audio/cue-policy.ts:39, src/ipc/answer-stream.ts:38
-- `robot.wont_press`: rs src-tauri/src/teacher/presentation.rs:83; ts src/audio/cue-policy.ts:44, src/ipc/answer-stream.ts:58
-- `robot.wrong_keys`: rs src-tauri/src/teacher/presentation.rs:70; ts src/ipc/answer-stream.ts:49
-- `robot.wrong_place`: rs src-tauri/src/teacher/presentation.rs:69; ts src/audio/cue-policy.ts:31,246, src/ipc/answer-stream.ts:48
+- `robot.thinking_harder`: rs src-tauri/src/teacher/lesson.rs:448,453; ts src/ipc/answer-stream.ts:63
+- `robot.too_many_turns`: rs src-tauri/src/teacher/presentation.rs:82; ts src/audio/cue-policy.ts:45, src/ipc/answer-stream.ts:61
+- `robot.update_failed`: rs src-tauri/src/updater.rs:382,395,411,417,422; ts src/ipc/answer-stream.ts:70
+- `robot.window_closed`: rs src-tauri/src/pointing.rs:384; ts src/audio/cue-policy.ts:41, src/ipc/answer-stream.ts:38
+- `robot.wont_press`: rs src-tauri/src/teacher/presentation.rs:83; ts src/audio/cue-policy.ts:46, src/ipc/answer-stream.ts:62
+- `robot.wrong_keys`: rs src-tauri/src/teacher/presentation.rs:70; ts src/ipc/answer-stream.ts:53
+- `robot.wrong_place`: rs src-tauri/src/teacher/presentation.rs:69; ts src/audio/cue-policy.ts:31,249, src/ipc/answer-stream.ts:52
 - `settings.key_capsLock`: rs src-tauri/src/settings.rs:145; ts src/settings/choices-view.ts:33, src/settings/ptt-key.ts:7
 - `settings.key_f10`: rs src-tauri/src/settings.rs:148; ts src/settings/choices-view.ts:33, src/settings/ptt-key.ts:7
 - `settings.key_f9`: rs src-tauri/src/settings.rs:147; ts src/settings/choices-view.ts:33, src/settings/ptt-key.ts:7
@@ -1043,8 +1046,8 @@ Counts include standalone test files and source files with inline tests. Rust `#
 |---|---:|---:|
 | crates/mm-core | 309 | 38 |
 | crates/mm-platform | 47 | 7 |
-| crates/mm-win32 | 63 | 12 |
-| src-tauri | 223 | 21 |
+| crates/mm-win32 | 64 | 12 |
+| src-tauri | 224 | 21 |
 | src | 405 | 40 |
 | tools | 564 | 32 |
 | server | 105 | 5 |

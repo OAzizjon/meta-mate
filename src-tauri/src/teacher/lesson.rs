@@ -182,16 +182,11 @@ pub(crate) async fn teach(
                 }
                 Err(error) => {
                     eprintln!("teacher: model turn: {error}");
-                    if matches!(error, crate::proxy::ProxyError::SessionRefused) {
-                        // auth.rs signs out and opens the sign-in window; a retry would
-                        // only end in "I can't connect".
-                        say_line(
-                            &stream,
-                            &phrases,
-                            &locale,
-                            generation,
-                            "robot.sign_in_again",
-                        );
+                    // A refused sign-in (auth.rs signs out and opens the sign-in window) or a
+                    // used-up allowance: a retry would only end in "I can't connect".
+                    let line = crate::voice::error_line(&error);
+                    if line != "robot.network_error" {
+                        say_line(&stream, &phrases, &locale, generation, line);
                         finish(&app, &stream, generation);
                         return;
                     }
